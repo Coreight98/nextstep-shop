@@ -1,6 +1,7 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
+import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.domain.Coupon;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
@@ -33,15 +34,22 @@ public class OrderService {
             if (p.getStock() < quantities.get(i)) throw new RuntimeException("재고 부족");
             total += p.getPrice() * quantities.get(i);
         }
+        int itemTotal = total;  // 상품 금액 합계 (할인 전)
         if (member.getGrade().name().equals("VIP")) total = (int) (total * 0.9);
         else if (member.getGrade().name().equals("GOLD")) total = (int) (total * 0.95);
 
+        boolean freeShipping = false;
         if (couponCode != null) {
             Coupon c = couponRepository.findByCode(couponCode);
             if (c.getType() == 1) total -= c.getAmount();
             else if (c.getType() == 2) total = total - total * c.getRate() / 100;
+            else if (c.getType() == 3) {    // 무료 배송 쿠폰
+                if (member.getGrade().name().equals("VIP"))
+                    throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
+                if (itemTotal >= 10000) freeShipping = true;    // 10,000원 미만이면 쿠폰 미적용
+            }
         }
-        if (total < 50000 && !member.getGrade().name().equals("VIP")) total += 3000;
+        if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) total += 3000;
         if (LocalDate.now().getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
 
         PaymentClient.pay(member.getCardNo(), total);   // static 외부 호출

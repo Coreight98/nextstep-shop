@@ -20,7 +20,7 @@ public class Coupon {
 
     private String code;
 
-    private int type; // 1: 정액, 2: 정률
+    private int type; // 1: 정액, 2: 정률, 3: 무료 배송
 
     private int amount;
 

@@ -211,6 +211,9 @@ class OrderServiceTest {
                     .isInstanceOf(RuntimeException.class)
                     .hasMessage("재고 부족");
             assertThat(product.getStock()).isEqualTo(1);
+            // 재고를 먼저 확인하므로 결제도 메일도 나가지 않는다
+            assertThat(paymentClient.amount()).isNull();
+            assertThat(emailSender.content()).isNull();
         }
     }
 

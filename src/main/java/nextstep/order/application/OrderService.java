@@ -6,9 +6,9 @@ import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.OrderAmount;
+import nextstep.order.domain.OrderLines;
 import nextstep.order.infra.EmailSender;
 import nextstep.order.infra.PaymentClient;
-import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,14 +34,17 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        OrderAmount amount = OrderAmount.of(validateStockAndSum(productIds, quantities), member.getGrade());
+        OrderLines lines = OrderLines.of(productIds, quantities, productRepository::findById);
+        lines.validateStock();
+
+        OrderAmount amount = OrderAmount.of(lines.total(), member.getGrade());
         amount = applyCoupon(amount, couponCode, member.getGrade());
         amount = amount.addShippingFee(member.getGrade());
         amount = applySundayDiscount(amount);
 
         int payment = amount.payment();
         paymentClient.pay(member.getCardNo(), payment);
-        decreaseStock(productIds, quantities);
+        lines.decreaseStock();
         emailSender.send(member.getEmail(), "주문 완료: " + payment);
         return payment;
     }
@@ -53,27 +56,10 @@ public class OrderService {
         return couponRepository.findByCode(couponCode).applyTo(amount, grade);
     }
 
-    /** 금액을 합하면서 재고도 확인한다. 두 가지 일을 한다. */
-    private int validateStockAndSum(List<Long> productIds, List<Integer> quantities) {
-        int total = 0;
-        for (int i = 0; i < productIds.size(); i++) {
-            Product product = productRepository.findById(productIds.get(i));
-            product.validateStock(quantities.get(i));
-            total += product.priceOf(quantities.get(i));
-        }
-        return total;
-    }
-
     private OrderAmount applySundayDiscount(OrderAmount amount) {
         if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) {
             return amount.minus(SUNDAY_DISCOUNT);
         }
         return amount;
-    }
-
-    private void decreaseStock(List<Long> productIds, List<Integer> quantities) {
-        for (int i = 0; i < productIds.size(); i++) {
-            productRepository.findById(productIds.get(i)).decrease(quantities.get(i));
-        }
     }
 }

@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
@@ -15,7 +16,9 @@ public class CucumberSpringConfiguration {
     static final PostgreSQLContainer<?> DB_CONTAINER = new PostgreSQLContainer<>("postgres:13.6-alpine")
             .withDatabaseName("my_db")
             .withUsername("root")
-            .withPassword("root");
+            .withPassword("root")
+            // 컨테이너 로그만 보면 호스트 포트 포워딩이 끝나기 전에 통과한다
+            .waitingFor(Wait.forListeningPort());
 
     static {
         DB_CONTAINER.start();

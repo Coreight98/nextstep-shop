@@ -2,6 +2,9 @@ package nextstep.order.domain;
 
 import nextstep.member.domain.Grade;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+
 /**
  * 주문 한 건의 금액. 값을 바꾸지 않고 바뀐 금액을 새로 돌려준다.
  *
@@ -12,6 +15,7 @@ public class OrderAmount {
 
     private static final int SHIPPING_FEE = 3_000;
     private static final int FREE_SHIPPING_PAYMENT = 50_000;
+    private static final int SUNDAY_DISCOUNT = 1_000;
 
     private final int productTotal;
     private final int payment;
@@ -45,6 +49,14 @@ public class OrderAmount {
             return this;
         }
         return new OrderAmount(productTotal, payment + SHIPPING_FEE, freeShipping);
+    }
+
+    /** 일요일에 주문하면 1,000원을 깎아 준다. 배송비를 더한 뒤에 적용한다. */
+    public OrderAmount applySundayDiscount(LocalDate orderDate) {
+        if (orderDate.getDayOfWeek() != DayOfWeek.SUNDAY) {
+            return this;
+        }
+        return minus(SUNDAY_DISCOUNT);
     }
 
     public int payment() {

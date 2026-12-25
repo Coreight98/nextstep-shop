@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -30,8 +29,6 @@ public class OrderService {
     private final EmailSender emailSender;
     private final Clock clock;
 
-    private static final int SUNDAY_DISCOUNT = 1_000;
-
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines lines = OrderLines.of(productIds, quantities, productRepository::findById);
@@ -40,7 +37,7 @@ public class OrderService {
         OrderAmount amount = OrderAmount.of(lines.total(), member.getGrade());
         amount = applyCoupon(amount, couponCode, member.getGrade());
         amount = amount.addShippingFee(member.getGrade());
-        amount = applySundayDiscount(amount);
+        amount = amount.applySundayDiscount(LocalDate.now(clock));
 
         int payment = amount.payment();
         paymentClient.pay(member.getCardNo(), payment);
@@ -54,12 +51,5 @@ public class OrderService {
             return amount;
         }
         return couponRepository.findByCode(couponCode).applyTo(amount, grade);
-    }
-
-    private OrderAmount applySundayDiscount(OrderAmount amount) {
-        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) {
-            return amount.minus(SUNDAY_DISCOUNT);
-        }
-        return amount;
     }
 }

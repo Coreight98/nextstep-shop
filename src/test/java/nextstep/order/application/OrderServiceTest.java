@@ -1,13 +1,18 @@
 package nextstep.order.application;
 
 import nextstep.fake.FakeCouponRepository;
+import nextstep.fake.FakeEmailSender;
 import nextstep.fake.FakeMemberRepository;
+import nextstep.fake.FakePaymentClient;
 import nextstep.fake.FakeProductRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static nextstep.fixture.MemberBuilder.aMember;
@@ -20,12 +25,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class OrderServiceTest {
 
+    /** 일요일 할인에 걸리지 않도록 월요일로 고정한다. */
+    private static final Clock MONDAY =
+            Clock.fixed(LocalDate.of(2026, 6, 15).atStartOfDay(ZoneId.systemDefault()).toInstant(),
+                    ZoneId.systemDefault());
+
     private final FakeMemberRepository memberRepository = new FakeMemberRepository();
     private final FakeProductRepository productRepository = new FakeProductRepository();
     private final FakeCouponRepository couponRepository = new FakeCouponRepository();
-    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository);
+    private final FakePaymentClient paymentClient = new FakePaymentClient();
+    private final FakeEmailSender emailSender = new FakeEmailSender();
+    private final OrderService orderService = new OrderService(
+            memberRepository, productRepository, couponRepository, paymentClient, emailSender, MONDAY);
 
-    // 주의: 이 테스트는 일요일에 실행하면 실패한다. 왜일까? (OrderService.order()를 읽어 보자)
     @Test
     void 골드_회원은_상품_금액에서_5퍼센트_할인된_금액을_결제한다() {
         // given
@@ -38,6 +50,7 @@ class OrderServiceTest {
         // then
         // 60,000 × 0.95 = 57,000. 50,000원 이상이라 배송비 없음
         assertThat(orderMoney).isEqualTo(57_000);
-        // 결제·메일 발송은 static 호출이라 테스트에서 확인할 수 없다. 지금은 반환값만 검증한다.
+        assertThat(paymentClient.amount()).isEqualTo(57_000);
+        assertThat(emailSender.content()).isEqualTo("주문 완료: 57000");
     }
 }

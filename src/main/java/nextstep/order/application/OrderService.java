@@ -34,7 +34,7 @@ public class OrderService {
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         int productTotal = validateStockAndSum(productIds, quantities);
-        int total = applyGradeDiscount(productTotal, member.getGrade());
+        int total = member.getGrade().discount(productTotal);
 
         // 금액과 무료 배송 여부를 같이 바꾸므로 메서드로 떼어낼 수 없다
         boolean freeShipping = false;
@@ -43,7 +43,7 @@ public class OrderService {
             if (c.getType() == 1) total -= c.getAmount();
             else if (c.getType() == 2) total = total - total * c.getRate() / 100;
             else if (c.getType() == 3) {
-                if (member.getGrade().name().equals("VIP"))
+                if (member.getGrade().hasFreeShipping())
                     throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
                 freeShipping = productTotal >= 10000;
             }
@@ -69,14 +69,8 @@ public class OrderService {
         return total;
     }
 
-    private int applyGradeDiscount(int total, Grade grade) {
-        if (grade.name().equals("VIP")) return (int) (total * 0.9);
-        if (grade.name().equals("GOLD")) return (int) (total * 0.95);
-        return total;
-    }
-
     private int addShippingFee(int total, Grade grade, boolean freeShipping) {
-        if (!freeShipping && total < 50000 && !grade.name().equals("VIP")) return total + 3000;
+        if (!freeShipping && total < 50000 && !grade.hasFreeShipping()) return total + 3000;
         return total;
     }
 

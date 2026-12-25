@@ -62,9 +62,9 @@ public class OrderService {
     private int validateStockAndSum(List<Long> productIds, List<Integer> quantities) {
         int total = 0;
         for (int i = 0; i < productIds.size(); i++) {
-            Product p = productRepository.findById(productIds.get(i));
-            if (p.getStock() < quantities.get(i)) throw new RuntimeException("재고 부족");
-            total += p.getPrice() * quantities.get(i);
+            Product product = productRepository.findById(productIds.get(i));
+            product.validateStock(quantities.get(i));
+            total += product.priceOf(quantities.get(i));
         }
         return total;
     }
@@ -87,8 +87,7 @@ public class OrderService {
 
     private void decreaseStock(List<Long> productIds, List<Integer> quantities) {
         for (int i = 0; i < productIds.size(); i++) {
-            Product p = productRepository.findById(productIds.get(i));
-            p.setStock(p.getStock() - quantities.get(i));
+            productRepository.findById(productIds.get(i)).decrease(quantities.get(i));
         }
     }
 }

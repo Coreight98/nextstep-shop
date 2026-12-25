@@ -30,7 +30,18 @@ public class Product {
         this.stock = stock;
     }
 
-    public void setStock(int stock) {
-        this.stock = stock;
+    public int priceOf(int quantity) {
+        return price * quantity;
+    }
+
+    public void validateStock(int quantity) {
+        if (stock < quantity) {
+            throw new RuntimeException("재고 부족");
+        }
+    }
+
+    public void decrease(int quantity) {
+        validateStock(quantity);
+        this.stock -= quantity;
     }
 }

@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import javax.persistence.Convert;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
@@ -20,13 +21,14 @@ public class Coupon {
 
     private String code;
 
-    private int type; // 1: 정액, 2: 정률
+    @Convert(converter = CouponTypeConverter.class)
+    private CouponType type;
 
     private int amount;
 
     private int rate;
 
-    public Coupon(String code, int type, int amount, int rate) {
+    public Coupon(String code, CouponType type, int amount, int rate) {
         this.code = code;
         this.type = type;
         this.amount = amount;

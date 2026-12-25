@@ -3,6 +3,8 @@ package nextstep.coupon.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import nextstep.member.domain.Grade;
+import nextstep.order.domain.OrderAmount;
 
 import javax.persistence.Convert;
 import javax.persistence.Entity;
@@ -33,5 +35,10 @@ public class Coupon {
         this.type = type;
         this.amount = amount;
         this.rate = rate;
+    }
+
+    /** 쿠폰 종류에 맞게 할인한 금액을 돌려준다. */
+    public OrderAmount applyTo(OrderAmount amount, Grade grade) {
+        return type.applyTo(amount, this, grade);
     }
 }

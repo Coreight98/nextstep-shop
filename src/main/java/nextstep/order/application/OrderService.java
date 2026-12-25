@@ -1,9 +1,6 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
-import nextstep.common.domain.BusinessRuleException;
-import nextstep.coupon.domain.Coupon;
-import nextstep.coupon.domain.CouponType;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
@@ -33,8 +30,6 @@ public class OrderService {
     private final EmailSender emailSender;
     private final Clock clock;
 
-    /** 무료 배송 쿠폰이 먹히는 최소 상품 금액. */
-    private static final int FREE_SHIPPING_COUPON_MINIMUM = 10_000;
     private static final int SUNDAY_DISCOUNT = 1_000;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
@@ -55,17 +50,7 @@ public class OrderService {
         if (couponCode == null) {
             return amount;
         }
-        Coupon coupon = couponRepository.findByCode(couponCode);
-        if (coupon.getType() == CouponType.FIXED_AMOUNT) {
-            return amount.minus(coupon.getAmount());
-        }
-        if (coupon.getType() == CouponType.RATE) {
-            return amount.discountRate(coupon.getRate());
-        }
-        if (grade.hasFreeShipping()) {
-            throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
-        }
-        return amount.applyFreeShipping(FREE_SHIPPING_COUPON_MINIMUM);
+        return couponRepository.findByCode(couponCode).applyTo(amount, grade);
     }
 
     /** 금액을 합하면서 재고도 확인한다. 두 가지 일을 한다. */

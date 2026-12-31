@@ -23,6 +23,7 @@ coupon.domain     ──▶ member.domain, order.domain      ← 역방향
 ```
 
 `order` 가 나머지를 쓰는 것이 기본 방향인데, **`coupon.domain` 만 `order.domain` 을 되쓴다.**
+이 방향은 `ArchitectureTest` 가 지킨다. 다른 모듈이 `order` 를 되쓰면 테스트가 깨진다.
 `CouponType.applyTo` 가 `OrderAmount` 를 받아 할인된 `OrderAmount` 를 돌려주기 때문이다.
 
 패키지 단위로는 순환이 아니다. `order.domain` 은 `coupon` 을 모른다.

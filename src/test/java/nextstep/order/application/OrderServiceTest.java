@@ -178,7 +178,7 @@ class OrderServiceTest {
         void 일요일에는_1000원이_빠진다() {
             Member member = 회원을_둔다(Grade.GOLD);
             Product product = 상품을_둔다(60_000, 10);
-            assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), null))
+            assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), null, 0).getPayment())
                     .isEqualTo(56_000);
         }
 
@@ -189,7 +189,7 @@ class OrderServiceTest {
             쿠폰을_둔다(aCoupon().code("BIG").fixedAmount(5_000).build());
             Member member = 회원을_둔다(Grade.NORMAL);
             Product product = 상품을_둔다(1_000, 10);
-            assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), "BIG"))
+            assertThat(주문_서비스(일요일).order(member.getId(), List.of(product.getId()), List.of(1), "BIG", 0).getPayment())
                     .isEqualTo(2_000);
         }
     }
@@ -203,7 +203,7 @@ class OrderServiceTest {
             Member member = 회원을_둔다(Grade.NORMAL);
             Product product = 상품을_둔다(10_000, 5);
 
-            orderService.order(member.getId(), List.of(product.getId()), List.of(2), null);
+            orderService.order(member.getId(), List.of(product.getId()), List.of(2), null, 0);
 
             assertThat(product.getStock()).isEqualTo(3);
         }
@@ -213,7 +213,7 @@ class OrderServiceTest {
             Member member = 회원을_둔다(Grade.NORMAL);
             Product product = 상품을_둔다(10_000, 1);
 
-            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(2), null))
+            assertThatThrownBy(() -> orderService.order(member.getId(), List.of(product.getId()), List.of(2), null, 0))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessage("재고 부족");
             assertThat(product.getStock()).isEqualTo(1);
@@ -233,7 +233,7 @@ class OrderServiceTest {
                     aMember().grade(Grade.GOLD).cardNo("1111-2222").email("chulsoo@nextstep.camp").build());
             Product product = 상품을_둔다(60_000, 10);
 
-            orderService.order(member.getId(), List.of(product.getId()), List.of(1), null);
+            orderService.order(member.getId(), List.of(product.getId()), List.of(1), null, 0);
 
             assertThat(paymentClient.cardNo()).isEqualTo("1111-2222");
             assertThat(paymentClient.amount()).isEqualTo(57_000);
@@ -253,7 +253,7 @@ class OrderServiceTest {
             Product product = 상품을_둔다(10_000, 10);
 
             assertThatThrownBy(() -> orderService.order(
-                    member.getId(), List.of(product.getId()), List.of(1), "없는코드"))
+                    member.getId(), List.of(product.getId()), List.of(1), "없는코드", 0))
                     .isInstanceOf(NullPointerException.class);
         }
     }
@@ -289,6 +289,7 @@ class OrderServiceTest {
     private int 주문한다(Grade 등급, int 가격, String 쿠폰_코드) {
         Member member = 회원을_둔다(등급);
         Product product = 상품을_둔다(가격, 10);
-        return orderService.order(member.getId(), List.of(product.getId()), List.of(1), 쿠폰_코드);
+        return orderService.order(member.getId(), List.of(product.getId()), List.of(1), 쿠폰_코드, 0)
+                .getPayment();
     }
 }

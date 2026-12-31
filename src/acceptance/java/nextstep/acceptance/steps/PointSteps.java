@@ -24,8 +24,6 @@ public class PointSteps {
     @Autowired
     private MemberRepository memberRepository;
 
-    private ExtractableResponse<Response> 주문_응답;
-
     public PointSteps(ScenarioContext context) {
         this.context = context;
     }
@@ -40,18 +38,18 @@ public class PointSteps {
 
     @When("회원 {string}(이)(가) 상품 {string} {int}개를 포인트 {int}점으로 주문한다")
     public void 포인트로_주문한다(String 이름, String 상품, int 수량, int 포인트) {
-        주문_응답 = OrderApi.주문한다(context.회원(이름), ProductApi.이름으로_id를_찾는다(상품), 수량, null, 포인트);
+        context.response = OrderApi.주문한다(context.회원(이름), ProductApi.이름으로_id를_찾는다(상품), 수량, null, 포인트);
     }
 
     @Then("적립 포인트는 {int}점이다")
     public void 적립_포인트(int 포인트) {
-        assertThat(주문_응답.statusCode()).as("주문 응답").isEqualTo(200);
-        assertThat(주문_응답.jsonPath().getInt("earnedPoint")).as("적립 포인트").isEqualTo(포인트);
+        assertThat(context.response.statusCode()).as("주문 응답").isEqualTo(200);
+        assertThat(context.response.jsonPath().getInt("earnedPoint")).as("적립 포인트").isEqualTo(포인트);
     }
 
     @Then("주문이 실패한다고 응답한다")
     public void 주문이_실패한다() {
-        assertThat(주문_응답.statusCode()).as("주문 응답").isNotEqualTo(200);
+        assertThat(context.response.statusCode()).as("주문 응답").isNotEqualTo(200);
     }
 
     @Then("회원 {string}의 포인트는 {int}점이다")

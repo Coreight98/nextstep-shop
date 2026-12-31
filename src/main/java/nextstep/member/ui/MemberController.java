@@ -26,6 +26,11 @@ public class MemberController {
         return ResponseEntity.created(URI.create("/members/" + id)).build();
     }
 
+    @GetMapping("/{id}/points")
+    public PointResponse findPoint(@PathVariable Long id) {
+        return PointResponse.from(memberService.find(id));
+    }
+
     @GetMapping("/{id}")
     public MemberResponse find(@PathVariable Long id) {
         return MemberResponse.from(memberService.find(id));

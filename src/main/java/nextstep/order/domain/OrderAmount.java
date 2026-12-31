@@ -20,20 +20,23 @@ public class OrderAmount {
     private final int productTotal;
     private final int payment;
     private final boolean freeShipping;
+    /** 적립 대상 금액에서 빼야 하므로 얼마를 붙였는지 기억한다. */
+    private final int shippingFee;
 
     public OrderAmount(int productTotal, Grade grade) {
-        this(productTotal, grade.discount(productTotal), false);
+        this(productTotal, grade.discount(productTotal), false, 0);
     }
 
-    private OrderAmount(int productTotal, int payment, boolean freeShipping) {
+    private OrderAmount(int productTotal, int payment, boolean freeShipping, int shippingFee) {
         this.productTotal = productTotal;
         this.payment = payment;
         this.freeShipping = freeShipping;
+        this.shippingFee = shippingFee;
     }
 
     /** 할인한다. 결제 금액은 0원보다 작아지지 않으므로 남은 금액까지만 깎인다. */
     public OrderAmount discount(int money) {
-        return new OrderAmount(productTotal, Math.max(0, payment - money), freeShipping);
+        return new OrderAmount(productTotal, Math.max(0, payment - money), freeShipping, shippingFee);
     }
 
     public OrderAmount discountRate(int rate) {
@@ -52,14 +55,14 @@ public class OrderAmount {
 
     /** 할인 전 상품 금액이 기준 이상이면 배송비를 면제한다. */
     public OrderAmount applyFreeShipping(int minimumProductTotal) {
-        return new OrderAmount(productTotal, payment, productTotal >= minimumProductTotal);
+        return new OrderAmount(productTotal, payment, productTotal >= minimumProductTotal, shippingFee);
     }
 
     public OrderAmount addShippingFee(Grade grade) {
         if (freeShipping || payment >= FREE_SHIPPING_PAYMENT || grade.hasFreeShipping()) {
             return this;
         }
-        return new OrderAmount(productTotal, payment + SHIPPING_FEE, freeShipping);
+        return new OrderAmount(productTotal, payment + SHIPPING_FEE, freeShipping, SHIPPING_FEE);
     }
 
     /** 일요일에 주문하면 1,000원을 깎아 준다. 배송비를 더한 뒤에 적용한다. */
@@ -68,6 +71,19 @@ public class OrderAmount {
             return this;
         }
         return discount(SUNDAY_DISCOUNT);
+    }
+
+    /** 포인트로 결제한다. 결제 금액을 넘겨 쓰면 포인트만 날아가므로 막는다. */
+    public OrderAmount pay(int point) {
+        if (point > payment) {
+            throw new IllegalArgumentException("결제 금액보다 많은 포인트는 쓸 수 없다: " + point + " / " + payment);
+        }
+        return new OrderAmount(productTotal, payment - point, freeShipping, shippingFee);
+    }
+
+    /** 포인트 적립 대상 금액. 배송비에는 포인트가 붙지 않는다. */
+    public int earnableAmount() {
+        return payment - shippingFee;
     }
 
     public int payment() {

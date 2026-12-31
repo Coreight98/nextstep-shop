@@ -6,6 +6,7 @@ import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.OrderAmount;
+import nextstep.order.domain.OrderResult;
 import nextstep.order.domain.OrderLines;
 import nextstep.order.infra.EmailSender;
 import nextstep.order.infra.PaymentClient;
@@ -29,7 +30,8 @@ public class OrderService {
     private final EmailSender emailSender;
     private final Clock clock;
 
-    public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
+    public OrderResult order(Long memberId, List<Long> productIds, List<Integer> quantities,
+                             String couponCode, int usedPoint) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines lines = new OrderLines(productIds, quantities, productRepository::findById);
         lines.validateStock();
@@ -38,12 +40,15 @@ public class OrderService {
         amount = applyCoupon(amount, couponCode, member.getGrade());
         amount = amount.addShippingFee(member.getGrade());
         amount = amount.applySundayDiscount(LocalDate.now(clock));
+        amount = amount.pay(usedPoint);
+        member.usePoint(usedPoint);
 
         int payment = amount.payment();
         paymentClient.pay(member.getCardNo(), payment);
         lines.decreaseStock();
+        int earnedPoint = member.earnFrom(amount.earnableAmount());
         emailSender.send(member.getEmail(), "주문 완료: " + payment);
-        return payment;
+        return new OrderResult(payment, usedPoint, earnedPoint);
     }
 
     private OrderAmount applyCoupon(OrderAmount amount, String couponCode, Grade grade) {

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderAmountTest {
 
@@ -138,6 +139,45 @@ class OrderAmountTest {
         OrderAmount amount = new OrderAmount(500, Grade.VIP);
 
         assertThat(amount.applySundayDiscount(LocalDate.of(2026, 6, 21)).payment()).isEqualTo(0);
+    }
+
+    @Test
+    void 적립_대상은_결제_금액에서_배송비를_뺀_금액이다() {
+        OrderAmount amount = new OrderAmount(30_000, Grade.NORMAL).addShippingFee(Grade.NORMAL);
+
+        assertThat(amount.payment()).isEqualTo(33_000);
+        assertThat(amount.earnableAmount()).isEqualTo(30_000);
+    }
+
+    @Test
+    void 배송비가_없으면_결제_금액_전체가_적립_대상이다() {
+        OrderAmount amount = new OrderAmount(60_000, Grade.GOLD).addShippingFee(Grade.GOLD);
+
+        assertThat(amount.earnableAmount()).isEqualTo(57_000);
+    }
+
+    @Test
+    void 포인트를_쓰면_결제_금액과_적립_대상이_함께_준다() {
+        OrderAmount amount = new OrderAmount(60_000, Grade.GOLD).addShippingFee(Grade.GOLD).pay(5_000);
+
+        assertThat(amount.payment()).isEqualTo(52_000);
+        assertThat(amount.earnableAmount()).isEqualTo(52_000);
+    }
+
+    @Test
+    void 결제_금액보다_많은_포인트는_쓸_수_없다() {
+        OrderAmount amount = new OrderAmount(20_000, Grade.VIP);
+
+        assertThatThrownBy(() -> amount.pay(20_000 + 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("결제 금액");
+    }
+
+    @Test
+    void 결제_금액만큼은_포인트로_낼_수_있다() {
+        OrderAmount amount = new OrderAmount(20_000, Grade.VIP);
+
+        assertThat(amount.pay(18_000).payment()).isEqualTo(0);
     }
 
     @Test

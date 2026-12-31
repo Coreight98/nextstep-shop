@@ -224,6 +224,42 @@ class OrderServiceTest {
     }
 
     @Nested
+    @DisplayName("포인트")
+    class 포인트 {
+
+        @Test
+        void 사용_조건을_어기면_재고도_결제도_포인트도_바뀌지_않는다() {
+            Member member = 회원을_둔다(Grade.NORMAL);
+            member.earn(2_000);
+            Product product = 상품을_둔다(30_000, 5);
+
+            assertThatThrownBy(() -> orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), null, 3_000))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            assertThat(member.point()).as("보유 포인트").isEqualTo(2_000);
+            assertThat(product.getStock()).as("재고").isEqualTo(5);
+            assertThat(paymentClient.amount()).as("결제").isNull();
+            assertThat(emailSender.content()).as("메일").isNull();
+        }
+
+        @Test
+        void 결제_금액보다_많은_포인트를_쓰면_아무것도_바뀌지_않는다() {
+            Member member = 회원을_둔다(Grade.VIP);
+            member.earn(100_000);
+            Product product = 상품을_둔다(20_000, 5);
+
+            assertThatThrownBy(() -> orderService.order(
+                    member.getId(), List.of(product.getId()), List.of(1), null, 20_000))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            assertThat(member.point()).isEqualTo(100_000);
+            assertThat(product.getStock()).isEqualTo(5);
+            assertThat(paymentClient.amount()).isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("외부 호출")
     class 외부_호출 {
 

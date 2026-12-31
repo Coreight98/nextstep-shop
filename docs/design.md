@@ -1,15 +1,15 @@
 # 설계 메모
 
-레거시 주문 리팩터링(2단계)과 정률 쿠폰·버그 픽스(3단계)를 거친 뒤의 모습이다.
+레거시 주문 리팩터링(2단계), 정률 쿠폰·버그 픽스(3단계), 포인트(4단계)를 거친 뒤의 모습이다.
 
 ## 패키지와 책임
 
 | 패키지 | 아는 것 |
 |---|---|
-| `member` | 회원, 등급별 할인율과 배송비 면제 |
+| `member` | 회원, 등급별 할인율·적립률·배송비 면제, 보유 포인트 |
 | `product` | 상품 가격, 재고 |
 | `coupon` | 쿠폰 종류와 종류별 할인 방식 |
-| `order` | 주문 항목 묶음, 금액 조립, 배송비·일요일 규칙 |
+| `order` | 주문 항목 묶음, 금액 조립, 배송비·일요일·포인트 사용 규칙 |
 | `common` | 비즈니스 규칙 위반 예외와 응답 변환 |
 
 ## 의존 방향
@@ -19,6 +19,7 @@
 ```
 order.application ──▶ member.infra, product.infra, coupon.infra, order.domain, order.infra
 order.domain      ──▶ member.domain, product.domain
+order.ui          ──▶ order.application, order.domain
 coupon.domain     ──▶ member.domain, order.domain      ← 역방향
 ```
 
@@ -65,7 +66,30 @@ FREE_SHIPPING     X      X      X
 회원·항목·쿠폰을 모두 가진 객체가 없어서 금액 조립을 서비스가 한다.
 주문을 저장하는 요구사항이 없어 만들지 않았다.
 
-### 4. 상품 조회를 람다로 넘긴다
+### 4. `OrderAmount` 가 필드 넷이다
+
+```java
+productTotal   무료 배송 쿠폰의 1만원 기준
+payment        지금까지 계산된 결제 금액
+freeShipping   쿠폰으로 면제됐는지 (배송비를 붙이기 전에 필요하다)
+shippingFee    얼마가 붙었는지 (적립 대상 = 결제 금액 - 배송비)
+```
+
+4단계에서 `shippingFee` 가 늘었다. 적립 대상이 "결제 금액에서 배송비를 뺀 금액"이라
+붙인 금액을 기억해야 한다. 전에는 `payment` 에 더하고 잊었다.
+
+`freeShipping` 과 `shippingFee` 를 `Shipping` 값 객체로 묶는 것을 검토했다.
+필드는 셋으로 줄지만 클래스가 하나 늘고 읽는 사람이 파일을 하나 더 열어야 한다.
+네 필드 모두 쓰이는 이유가 분명해서 그대로 뒀다.
+
+### 5. `Grade` 생성자가 위치 인자 셋이다
+
+`GOLD(0.95, false, 2)` 에서 `2` 가 적립률인지 알기 어렵다.
+할인율을 퍼센트로 통일하면 읽히지만 버림 위치가 달라져 결과가 1원씩 어긋난다.
+(`(int)(10005 * 0.9) = 9004` vs `10005 - 10005 * 10 / 100 = 9005`)
+자바에는 named parameter 가 없어 주석 외에 방법을 찾지 못했다.
+
+### 6. 상품 조회를 람다로 넘긴다
 
 ```java
 new OrderLines(productIds, quantities, productRepository::findById)
